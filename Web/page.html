@@ -1,0 +1,10 @@
+<div data-role="page" class="page type-interior pluginConfigurationPage" data-controller="__plugin/MatchCheckJs">
+  <div data-role="content"><div class="content-primary">
+    <h2>Match Check</h2>
+    <p>Search by file or folder name to see what Jellyfin matched it to. To fix one, open it, then choose ⋮ and Identify (for episodes, do this on the series).</p>
+    <input id="mcSearch" type="search" placeholder="Part of a file name or path" aria-label="Search file names" style="width:100%;box-sizing:border-box;padding:.7em;font-size:1.1em">
+    <p><label><input id="mcSus" type="checkbox"> Show only likely mismatches</label></p>
+    <p id="mcStatus" role="status"></p>
+    <div id="mcResults"></div>
+  </div></div>
+</div>
