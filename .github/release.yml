@@ -1,0 +1,41 @@
+name: Release plugin
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (four numbers, higher than the last one)"
+        required: true
+        default: "1.0.0.0"
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build and package
+        run: |
+          dotnet publish Jellyfin.Plugin.MatchCheck.csproj -c Release -o out -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION"
+          zip -j matchcheck.zip out/Jellyfin.Plugin.MatchCheck.dll
+      - name: Create release
+        run: gh release create "v$VERSION" matchcheck.zip --title "v$VERSION" --notes "Match Check $VERSION"
+      - name: Update manifest
+        run: |
+          [ -f manifest.json ] || echo '[{"guid":"7c1e4b0a-3f52-4d8e-9a61-2b5c8e0f4d17","name":"Match Check","description":"Search by file name and see what each file is matched to.","overview":"Find wrongly matched media.","owner":"'"$GITHUB_REPOSITORY_OWNER"'","category":"General","versions":[]}]' > manifest.json
+          jq --arg v "$VERSION" \
+             --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/matchcheck.zip" \
+             --arg sum "$(md5sum matchcheck.zip | cut -d' ' -f1)" \
+             --arg time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+             '.[0].versions |= [{version:$v,changelog:("Release "+$v),targetAbi:"12.0.0.0",sourceUrl:$url,checksum:$sum,timestamp:$time}] + .' \
+             manifest.json > new.json && mv new.json manifest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Release $VERSION"
+          git push
